@@ -135,6 +135,48 @@ class UrlPolicyTest {
         }
     }
 
+    // --- Hacker News Tests ---
+    @Test
+    fun testAllowedHackerNewsUrls() {
+        val allowed = listOf(
+            "https://news.ycombinator.com/item?id=12345",
+            "https://news.ycombinator.com/item?id=12345#67890",
+            "https://news.ycombinator.com/context?id=67890",
+            "https://hackernews.com/item?id=12345",
+            "https://www.hackernews.com/item?id=12345"
+        )
+        for (url in allowed) {
+            assertTrue("Expected Hacker News URL to be allowed: $url", UrlPolicy.isAllowedUrl(url))
+            assertTrue("Expected Hacker News domain to be flagged: $url", UrlPolicy.isRestrictedDomain(url))
+        }
+    }
+
+    @Test
+    fun testBlockedHackerNewsUrls() {
+        val blocked = listOf(
+            "https://news.ycombinator.com",
+            "https://news.ycombinator.com/",
+            "https://news.ycombinator.com/news",
+            "https://news.ycombinator.com/newest",
+            "https://news.ycombinator.com/front",
+            "https://news.ycombinator.com/newcomments",
+            "https://news.ycombinator.com/ask",
+            "https://news.ycombinator.com/show",
+            "https://news.ycombinator.com/jobs",
+            "https://news.ycombinator.com/best",
+            "https://news.ycombinator.com/from?site=github.com",
+            "https://news.ycombinator.com/user?id=pg",
+            "https://news.ycombinator.com/item", // Missing id parameter
+            "https://hackernews.com",
+            "https://hackernews.com/",
+            "https://www.hackernews.com/",
+            "https://hn.algolia.com/?q=android"
+        )
+        for (url in blocked) {
+            assertFalse("Expected Hacker News URL to be blocked: $url", UrlPolicy.isAllowedUrl(url))
+        }
+    }
+
     // --- General & Utility Tests ---
     @Test
     fun testGeneralUrlsAlwaysAllowed() {
@@ -143,11 +185,11 @@ class UrlPolicyTest {
             "https://order.toasttab.com/online/restaurant-name",
             "https://myparkingapp.com/pay/zone123",
             "https://github.com/torvalds/linux",
-            "https://news.ycombinator.com/item?id=12345",
             // Domain spoofing checks
             "https://notreddit.com/r/technology",
             "https://youtube.com.attacker.com/watch?v=123",
-            "https://x.com.phishing.org/home"
+            "https://x.com.phishing.org/home",
+            "https://hackernews.com.attacker.com/news"
         )
         for (url in regularUrls) {
             assertTrue("Expected regular URL to be allowed: $url", UrlPolicy.isAllowedUrl(url))

@@ -175,10 +175,39 @@ object UrlPolicy {
         return false
     }
 
+    // --- Hacker News ---
+    fun isHackerNewsHost(host: String): Boolean {
+        val h = host.lowercase()
+        return h == "news.ycombinator.com" ||
+               h == "hackernews.com" || h.endsWith(".hackernews.com") ||
+               h == "hn.algolia.com"
+    }
+
+    private fun isAllowedHackerNews(parsed: ParsedUrl): Boolean {
+        val host = parsed.host
+        val segments = parsed.pathSegments
+
+        if (host == "hn.algolia.com") {
+            return false
+        }
+
+        if (segments.isEmpty()) return false
+
+        val first = segments[0].lowercase()
+        // /item?id=<id> or /context?id=<id>
+        if (first == "item" || first == "context") {
+            val id = parsed.queryParams["id"]
+            return !id.isNullOrEmpty()
+        }
+
+        return false
+    }
+
     // --- General Validation ---
     fun isRestrictedDomain(url: String): Boolean {
         val parsed = parseUrl(url) ?: return false
-        return isRedditHost(parsed.host) || isYouTubeHost(parsed.host) || isTwitterHost(parsed.host)
+        return isRedditHost(parsed.host) || isYouTubeHost(parsed.host) ||
+               isTwitterHost(parsed.host) || isHackerNewsHost(parsed.host)
     }
 
     fun isAllowedUrl(url: String): Boolean {
@@ -186,6 +215,7 @@ object UrlPolicy {
         if (isRedditHost(parsed.host)) return isAllowedReddit(parsed)
         if (isYouTubeHost(parsed.host)) return isAllowedYouTube(parsed)
         if (isTwitterHost(parsed.host)) return isAllowedTwitter(parsed)
+        if (isHackerNewsHost(parsed.host)) return isAllowedHackerNews(parsed)
         return true
     }
 
@@ -194,6 +224,7 @@ object UrlPolicy {
         if (isRedditHost(parsed.host)) return "Reddit"
         if (isYouTubeHost(parsed.host)) return "YouTube"
         if (isTwitterHost(parsed.host)) return "X / Twitter"
+        if (isHackerNewsHost(parsed.host)) return "Hacker News"
         return "Website"
     }
 

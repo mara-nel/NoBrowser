@@ -74,6 +74,18 @@ object ContentFilter {
                         return false;
                     }
 
+                    // Hacker News
+                    var isHN = h === "news.ycombinator.com" || h === "hackernews.com" ||
+                               h.endsWith(".hackernews.com") || h === "hn.algolia.com";
+                    if (isHN) {
+                        if (h === "hn.algolia.com") return false;
+                        var hnSegs = res.pathname.split('/').filter(Boolean);
+                        if (hnSegs.length === 0) return false;
+                        var hnf = hnSegs[0].toLowerCase();
+                        if (hnf === "item" || hnf === "context") return !!res.searchParams.get("id");
+                        return false;
+                    }
+
                     return true;
                 } catch(e) {
                     return false;
@@ -146,7 +158,12 @@ object ContentFilter {
                 + "shreddit-post a[href^='/r/']:not([href*='/comments/']), shreddit-post a[href^='/user/'], "
                 + "a[data-testid='subreddit-name'], a[data-testid='post_author_link'] { pointer-events: none !important; cursor: default !important; text-decoration: none !important; } "
                 // Twitter / X: hide explore / home links
-                + "nav a[href='/home'], nav a[href='/explore'] { display: none !important; } ";
+                + "nav a[href='/home'], nav a[href='/explore'], "
+                // Hacker News: hide top feed nav, footer links, and search form on item pages
+                + "html[op='item'] td[bgcolor='#ff6600'] .pagetop, "
+                + "html[op='item'] .yclinks, "
+                + "html[op='item'] form[action*='hn.algolia.com'] { display: none !important; } "
+                + "html[op='item'] td[bgcolor='#ff6600'] a { pointer-events: none !important; cursor: default !important; } ";
 
             var style = document.createElement('style');
             style.id = 'nobrowser-anti-distraction-rules';
