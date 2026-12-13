@@ -30,11 +30,14 @@ class MainActivity : AppCompatActivity() {
         // Initialize WebView
         myWebView = findViewById(R.id.webview)
 
-        // Security: Disable file and content access
+        // Security & Anti-Distraction settings
         myWebView.settings.apply {
             javaScriptEnabled = true
+            domStorageEnabled = true // Fixes "Application error: a client-side exception has occurred" on Next.js/React sites
+            databaseEnabled = true   // Enables sandboxed IndexedDB storage for modern web apps
             allowFileAccess = false
             allowContentAccess = false
+            mediaPlaybackRequiresUserGesture = true // Prevent autoplaying audio/video
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 safeBrowsingEnabled = true
             }
