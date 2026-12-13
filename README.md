@@ -1,15 +1,27 @@
-> [!IMPORTANT]
-> ### 📦 このリポジトリは統合・移行されました
-> 本リポジトリの機能プロンプトおよびソースコードは、統合スイート **[focus-detox-suite](https://github.com/ymtezo/focus-detox-suite/tree/main/packages/no-browser)** へ集約されました。  
-> 今後の閲覧・保守・開発は **[focus-detox-suite](https://github.com/ymtezo/focus-detox-suite/tree/main/packages/no-browser)** をご参照ください。
+# NoBrowser
 
----
-Browser designed to simply open links from other apps. URL is only there to tell you where you are, add ability to share and refresh page. 
+A stripped-down Android browser for opening direct links (menus, QR codes, shared posts) without getting pulled into feeds or distractions.
 
-<img src="https://i.ibb.co/Tw79Kwt/Screenshot-20240809-201713.png" width="240">
+## What it does
+- Opens `http`/`https` links sent from other apps immediately (`singleTask`)
+- Allows direct post/video links on **Reddit**, **YouTube**, and **X/Twitter** while blocking homepages, subreddits, timelines, and search feeds
+- Hides YouTube related recommendations and common clickbait grids (Taboola/Outbrain/Zergnet)
+- Disables autoplaying audio/video and ignores the device back button (use **⋮ → Close** to exit)
 
-On "dumb phone"
+## Build & Install on Android
 
-<img src="https://i.ibb.co/QDp4Ljs/Screenshot-20240810-013350.png" width="240">
+1. Build the debug APK:
+   ```bash
+   ./gradlew assembleDebug
+   ```
+2. Install `app/build/outputs/apk/debug/app-debug.apk` on your phone:
+   - **USB (ADB):**
+     ```bash
+     adb install -r app/build/outputs/apk/debug/app-debug.apk
+     ```
+   - **Manual transfer:** Copy `app-debug.apk` to your phone (or serve over Wi-Fi with `python3 -m http.server 8000 --directory app/build/outputs/apk/debug`) and tap to install. *(If a messaging app renames it to `.bin`, rename it back to `.apk` in your phone's Files app.)*
+3. Set **No Browser** as your default browser app in Android Settings if desired.
 
-I don't know what I'm doing... please help me make this app better.
+## Credits
+- Original app by [rickgram](https://github.com/rickgram/NoBrowser)
+- Security enhancements by [ymtezo](https://github.com/ymtezo/NoBrowser)
