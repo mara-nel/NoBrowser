@@ -3,12 +3,14 @@ package com.rickgram.NoBrowser
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.view.Menu
 import android.view.MenuItem
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -18,6 +20,7 @@ import androidx.appcompat.widget.Toolbar
 
 class MainActivity : AppCompatActivity() {
     private lateinit var myWebView: WebView
+    private var lastToastTime = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,11 +53,71 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // Set up the WebViewClient to update the URL in the Toolbar
+        // Set up the WebViewClient
         myWebView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url.toString()
+                if (!UrlPolicy.isAllowedUrl(url)) {
+                    showBlockedToast()
+                    return true
+                }
+                return false
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                if (!UrlPolicy.isAllowedUrl(url)) {
+                    showBlockedToast()
+                    return true
+                }
+                return false
+            }
+
+            override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                if (url != null && UrlPolicy.isRestrictedDomain(url) && !UrlPolicy.isAllowedUrl(url)) {
+                    view.stopLoading()
+                    view.loadDataWithBaseURL(
+                        "about:blank",
+                        UrlPolicy.getBlockedHtml(url),
+                        "text/html",
+                        "UTF-8",
+                        null
+                    )
+                    showBlockedToast()
+                }
+            }
+
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
+                if (UrlPolicy.isRestrictedDomain(url) && !UrlPolicy.isAllowedUrl(url)) {
+                    view.loadDataWithBaseURL(
+                        "about:blank",
+                        UrlPolicy.getBlockedHtml(url),
+                        "text/html",
+                        "UTF-8",
+                        null
+                    )
+                    val domain = UrlPolicy.getDomainLabel(url)
+                    supportActionBar?.title = "Blocked: $domain Feed"
+                    return
+                }
                 supportActionBar?.title = url
+            }
+
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                super.doUpdateVisitedHistory(view, url, isReload)
+                if (url != null && UrlPolicy.isRestrictedDomain(url) && !UrlPolicy.isAllowedUrl(url)) {
+                    view.stopLoading()
+                    view.loadDataWithBaseURL(
+                        "about:blank",
+                        UrlPolicy.getBlockedHtml(url),
+                        "text/html",
+                        "UTF-8",
+                        null
+                    )
+                    showBlockedToast()
+                }
             }
         }
 
@@ -109,8 +172,22 @@ class MainActivity : AppCompatActivity() {
 
         if (action == Intent.ACTION_VIEW && data != null) {
             val scheme = data.scheme
+            val urlString = data.toString()
             if (scheme == "http" || scheme == "https") {
-                myWebView.loadUrl(data.toString())
+                if (UrlPolicy.isAllowedUrl(urlString)) {
+                    myWebView.loadUrl(urlString)
+                } else {
+                    showBlockedToast()
+                    myWebView.loadDataWithBaseURL(
+                        "about:blank",
+                        UrlPolicy.getBlockedHtml(urlString),
+                        "text/html",
+                        "UTF-8",
+                        null
+                    )
+                    val domain = UrlPolicy.getDomainLabel(urlString)
+                    supportActionBar?.title = "Blocked: $domain Feed"
+                }
             } else {
                 Toast.makeText(this, "Unsupported URL scheme", Toast.LENGTH_SHORT).show()
                 myWebView.loadUrl("about:blank")
@@ -118,6 +195,14 @@ class MainActivity : AppCompatActivity() {
         } else {
             // Load a default URL if no intent data is received
             myWebView.loadUrl("about:blank")
+        }
+    }
+
+    private fun showBlockedToast(message: String = "Browsing restricted: Only direct content links can be opened.") {
+        val now = System.currentTimeMillis()
+        if (now - lastToastTime > 2000L) {
+            lastToastTime = now
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         }
     }
 
