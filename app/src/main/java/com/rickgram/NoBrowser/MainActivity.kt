@@ -1,26 +1,23 @@
 package com.rickgram.NoBrowser
 
-import android.os.Bundle
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import android.app.DownloadManager
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
 import android.view.Menu
 import android.view.MenuItem
-import androidx.appcompat.widget.Toolbar
-import android.os.Build
-import android.app.DownloadManager
-import android.os.Environment
-import android.net.Uri
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.Toast
-import android.content.Context
-
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
 
 class MainActivity : AppCompatActivity() {
     private lateinit var myWebView: WebView
-    private lateinit var urlTextView: TextView
-    private lateinit var toolbarTitle: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,7 +27,7 @@ class MainActivity : AppCompatActivity() {
         val toolbar: Toolbar = findViewById(R.id.toolbar)
         setSupportActionBar(toolbar)
 
-        //Initialize WebView
+        // Initialize WebView
         myWebView = findViewById(R.id.webview)
 
         // Security: Disable file and content access
@@ -43,24 +40,30 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Built-in back button has no effect as requested
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                // Intentionally no effect: consumes back presses without navigating or exiting
+            }
+        })
+
         // Set up the WebViewClient to update the URL in the Toolbar
         myWebView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
-                // Update Toolbar title with the current URL
                 supportActionBar?.title = url
             }
         }
 
         // Set up the DownloadListener
-        myWebView.setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
+        myWebView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             val request = DownloadManager.Request(Uri.parse(url))
 
             // Setting the download file type
             request.setMimeType(mimeType)
             request.addRequestHeader("User-Agent", userAgent)
             request.setDescription("Downloading file...")
-            
+
             // Security: Sanitize filename to prevent path traversal
             val fileName = contentDisposition.substringAfter("filename=", "downloaded_file")
                 .replace("\"", "")
@@ -69,7 +72,7 @@ class MainActivity : AppCompatActivity() {
 
             request.setTitle(fileName)
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            
+
             // On Android 10+, WRITE_EXTERNAL_STORAGE is not required for DIRECTORY_DOWNLOADS using DownloadManager
             request.setDestinationInExternalPublicDir(
                 Environment.DIRECTORY_DOWNLOADS,
@@ -82,26 +85,37 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(applicationContext, "Downloading File...", Toast.LENGTH_LONG).show()
         }
 
+        // Handle initial intent
+        handleIntent(intent)
+    }
 
-        // Intent handling for receiving URLs from other apps
-        val intent = intent
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent == null) {
+            myWebView.loadUrl("about:blank")
+            return
+        }
+
         val action = intent.action
         val data = intent.data
-        
+
         if (action == Intent.ACTION_VIEW && data != null) {
             val scheme = data.scheme
-            // Security: Only allow http and https schemes
             if (scheme == "http" || scheme == "https") {
                 myWebView.loadUrl(data.toString())
             } else {
                 Toast.makeText(this, "Unsupported URL scheme", Toast.LENGTH_SHORT).show()
-                myWebView.loadUrl("https://altl.io/")
+                myWebView.loadUrl("about:blank")
             }
         } else {
             // Load a default URL if no intent data is received
-            myWebView.loadUrl("https://altl.io/")
+            myWebView.loadUrl("about:blank")
         }
-
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -117,6 +131,10 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.action_refresh -> {
                 refreshPage()
+                true
+            }
+            R.id.action_close -> {
+                finish()
                 true
             }
             else -> super.onOptionsItemSelected(item)
@@ -136,8 +154,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshPage() {
-        myWebView.reload() // Reloads the current page in the WebView
+        myWebView.reload()
     }
-
-
 }

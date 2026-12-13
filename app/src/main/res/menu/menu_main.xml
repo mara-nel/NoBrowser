@@ -12,4 +12,10 @@
         android:orderInCategory="200"
         android:showAsAction="ifRoom"/>
 
+    <item
+        android:id="@+id/action_close"
+        android:title="Close"
+        android:orderInCategory="300"
+        android:showAsAction="never"/>
+
 </menu>
