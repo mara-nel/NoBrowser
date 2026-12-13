@@ -4,7 +4,7 @@ A stripped-down Android browser for opening direct links (menus, QR codes, share
 
 ## What it does
 - Opens `http`/`https` links sent from other apps immediately (`singleTask`)
-- Allows direct post/video links on **Reddit**, **YouTube**, **X/Twitter**, and **Hacker News** while blocking homepages, subreddits, timelines, and search feeds
+- Allows direct post/video links on **Reddit**, **YouTube**, **X/Twitter**, and **Hacker News** while blocking homepages, subreddits, timelines, and search feeds (see [POLICIES.md](POLICIES.md) for the full list & how to add new sites)
 - Hides YouTube related recommendations and common clickbait grids (Taboola/Outbrain/Zergnet)
 - Disables autoplaying audio/video and ignores the device back button (use **⋮ → Close** to exit)
 
