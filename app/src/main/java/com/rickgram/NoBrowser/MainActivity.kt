@@ -46,6 +46,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Bridge for anti-distraction filter notifications
+        myWebView.addJavascriptInterface(
+            ContentFilter.JsBridge { _ ->
+                showBlockedToast()
+            },
+            ContentFilter.JAVASCRIPT_INTERFACE_NAME
+        )
+
         // Built-in back button has no effect as requested
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -75,32 +83,41 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
-                if (url != null && UrlPolicy.isRestrictedDomain(url) && !UrlPolicy.isAllowedUrl(url)) {
-                    view.stopLoading()
-                    view.loadDataWithBaseURL(
-                        "about:blank",
-                        UrlPolicy.getBlockedHtml(url),
-                        "text/html",
-                        "UTF-8",
-                        null
-                    )
-                    showBlockedToast()
+                if (url != null) {
+                    if (UrlPolicy.isRestrictedDomain(url) && !UrlPolicy.isAllowedUrl(url)) {
+                        view.stopLoading()
+                        view.loadDataWithBaseURL(
+                            "about:blank",
+                            UrlPolicy.getBlockedHtml(url),
+                            "text/html",
+                            "UTF-8",
+                            null
+                        )
+                        showBlockedToast()
+                        return
+                    }
+                    ContentFilter.inject(view)
                 }
             }
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
-                if (UrlPolicy.isRestrictedDomain(url) && !UrlPolicy.isAllowedUrl(url)) {
-                    view.loadDataWithBaseURL(
-                        "about:blank",
-                        UrlPolicy.getBlockedHtml(url),
-                        "text/html",
-                        "UTF-8",
-                        null
-                    )
-                    val domain = UrlPolicy.getDomainLabel(url)
-                    supportActionBar?.title = "Blocked: $domain Feed"
-                    return
+                if (UrlPolicy.isRestrictedDomain(url)) {
+                    if (!UrlPolicy.isAllowedUrl(url)) {
+                        view.loadDataWithBaseURL(
+                            "about:blank",
+                            UrlPolicy.getBlockedHtml(url),
+                            "text/html",
+                            "UTF-8",
+                            null
+                        )
+                        val domain = UrlPolicy.getDomainLabel(url)
+                        supportActionBar?.title = "Blocked: $domain Feed"
+                        return
+                    }
+                    ContentFilter.inject(view)
+                } else {
+                    ContentFilter.inject(view)
                 }
                 supportActionBar?.title = url
             }
